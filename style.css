@@ -1,7 +1,10 @@
+@font-face{font-family:'Noto Sans KR';font-weight:100 500;font-style:normal;font-display:swap;src:url(vendor/fonts/sans-400.woff2) format('woff2')}
+@font-face{font-family:'Noto Sans KR';font-weight:600 900;font-style:normal;font-display:swap;src:url(vendor/fonts/sans-700.woff2) format('woff2')}
+@font-face{font-family:'Noto Serif KR';font-weight:100 900;font-style:normal;font-display:swap;src:url(vendor/fonts/serif-700.woff2) format('woff2')}
 :root{--bg:#F6F1E7;--paper:#FBF8F1;--line:#DDD3BF;--ink:#1E2A2E;--muted:#566260;--accent:#1F6F6B;--accent-d:#14504d;--coral:#E4572E}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR',system-ui,sans-serif;line-height:1.5}
+body{min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',system-ui,sans-serif;line-height:1.5}
 [hidden]{display:none!important}
 button{font-family:inherit;cursor:pointer;color:inherit}
 button:disabled{opacity:.35;cursor:default}
@@ -85,3 +88,5 @@ button:disabled{opacity:.35;cursor:default}
   .rail{flex:1 1 100%;flex-direction:row;max-height:none;overflow-x:auto;overflow-y:hidden}
   .rail button{flex:0 0 110px}
 }
+
+.offline{background:var(--ink);color:#fff;text-align:center;font-size:13px;padding:6px 12px}
