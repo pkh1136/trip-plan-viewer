@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="여행 보관함">
+<link rel="stylesheet" href="vendor/pdf_viewer.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -78,9 +79,21 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
+    <button class="icon-btn" id="search-btn" type="button" aria-label="문서 안에서 찾기" title="찾기 ( / )">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    </button>
     <button class="btn outline" id="rename" type="button">이름 변경</button>
     <button class="btn outline" id="download" type="button">원본 받기</button>
     <button class="btn primary" id="fullscreen" type="button">전체 화면</button>
+  </div>
+  <div id="searchbar" class="searchbar" hidden>
+    <label class="sr-only" for="s-input">문서 안에서 찾기</label>
+    <input id="s-input" type="search" placeholder="예약번호, 장소 이름 찾기" autocomplete="off">
+    <span id="s-status" class="s-status" aria-live="polite"></span>
+    <button class="icon-btn" id="s-prev" type="button" aria-label="이전 결과"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="icon-btn" id="s-next" type="button" aria-label="다음 결과"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="icon-btn" id="s-close" type="button" aria-label="찾기 닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="s-pages" class="s-pages"></div>
   </div>
   <div class="vbody">
     <nav id="rail" class="rail" aria-label="페이지 목록"></nav>
