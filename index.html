@@ -67,24 +67,34 @@
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
     <div class="vtitle">
-      <strong id="v-name"></strong>
+      <strong id="v-name" tabindex="-1"></strong>
       <span id="v-file"></span>
     </div>
     <div class="pager">
-      <button class="icon-btn" id="prev" type="button" aria-label="이전 페이지">
+      <button class="icon-btn desk-only" id="prev" type="button" aria-label="이전 페이지">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <span id="counter" aria-live="polite">1 / 1</span>
-      <button class="icon-btn" id="next" type="button" aria-label="다음 페이지">
+      <button class="icon-btn desk-only" id="next" type="button" aria-label="다음 페이지">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
       </button>
     </div>
-    <button class="icon-btn" id="search-btn" type="button" aria-label="문서 안에서 찾기" title="찾기 ( / )">
+    <button class="icon-btn desk-only" id="search-btn" type="button" aria-label="문서 안에서 찾기" title="찾기 ( / )">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     </button>
-    <button class="btn outline" id="rename" type="button">이름 변경</button>
-    <button class="btn outline" id="download" type="button">원본 받기</button>
-    <button class="btn primary" id="fullscreen" type="button">전체 화면</button>
+    <button class="icon-btn desk-only" id="fullscreen" type="button" aria-label="전체 화면" aria-pressed="false" title="전체 화면 ( F )">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+    </button>
+    <button class="icon-btn" id="more" type="button" aria-label="더보기" aria-haspopup="menu" aria-expanded="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+  </div>
+  <div id="menu-scrim" class="menu-scrim" hidden></div>
+  <div id="menu" class="menu" role="menu" aria-label="더보기" hidden>
+    <button type="button" role="menuitem" class="mob-only" data-act="search">문서 안에서 찾기</button>
+    <button type="button" role="menuitem" class="mob-only" data-act="fullscreen">전체 화면</button>
+    <button type="button" role="menuitem" data-act="rename">이름 변경</button>
+    <button type="button" role="menuitem" data-act="download">원본 받기</button>
   </div>
   <div id="searchbar" class="searchbar" hidden>
     <label class="sr-only" for="s-input">문서 안에서 찾기</label>
@@ -98,10 +108,22 @@
   <div class="vbody">
     <nav id="rail" class="rail" aria-label="페이지 목록"></nav>
     <div class="stage-col">
-      <div id="stage" class="stage"><div id="stage-inner"></div><p id="loading" class="loading">불러오는 중…</p></div>
-      <p class="hint">← → 방향키 또는 화면을 좌우로 쓸어 넘기세요</p>
+      <div id="stage-wrap" class="stage-wrap">
+        <div id="stage" class="stage"><div id="stage-inner"></div></div>
+        <p id="loading" class="loading">불러오는 중…</p>
+        <div class="zoombar" role="group" aria-label="확대·축소">
+          <button class="zbtn" id="z-out" type="button" aria-label="축소">−</button>
+          <button class="zbtn zlabel" id="z-label" type="button" aria-label="확대 비율 100%로 되돌리기">100%</button>
+          <button class="zbtn" id="z-in" type="button" aria-label="확대">+</button>
+          <button class="zbtn zfit" id="z-fit" type="button" aria-pressed="false">폭 맞춤</button>
+        </div>
+      </div>
+      <p class="hint">← → 방향키 또는 화면을 좌우로 쓸어 넘기세요 · 두 손가락으로 확대</p>
     </div>
   </div>
+  <button class="fs-close" id="fs-close" type="button" aria-label="전체 화면 닫기" hidden>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
 </section>
 
 <footer class="foot">내 여행 파일은 이 브라우저에만 저장됩니다.</footer>
