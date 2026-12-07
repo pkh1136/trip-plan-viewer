@@ -1,6 +1,6 @@
 // 서비스 워커: 앱 셸 precache + cmaps/표준 폰트 runtime cache-first.
 // 새 배포 때는 VERSION을 올리면 이전 캐시가 정리된다.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `trip-shell-${VERSION}`;
 const RUNTIME_CACHE = 'trip-runtime-v1';
 
