@@ -1,45 +1,12 @@
 import * as pdfjsLib from './vendor/pdf.min.mjs';
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('./vendor/pdf.worker.min.mjs', import.meta.url).href;
 
-const MAX_BYTES = 100 * 1024 * 1024;
-const BANDS = ['#1F6F6B', '#2F5D9E', '#9A4B2B', '#5B4B8A', '#7A5C12', '#8A3B55'];
-const $ = (id) => document.getElementById(id);
+import { DB, patch } from './db.js';
+import { $, uid, fmtDate, fmtSize, stripExt, typeOf, bandFor } from './util.js';
 
-/* ---------- IndexedDB ---------- */
-const DB = (() => {
-  let dbp;
-  const open = () => dbp || (dbp = new Promise((res, rej) => {
-    const r = indexedDB.open('trip-viewer', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'id' });
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  }));
-  const tx = async (mode, fn) => {
-    const db = await open();
-    return new Promise((res, rej) => {
-      const t = db.transaction('files', mode);
-      const out = fn(t.objectStore('files'));
-      t.oncomplete = () => res(out && out.result);
-      t.onerror = () => rej(t.error);
-      t.onabort = () => rej(t.error);
-    });
-  };
-  return {
-    all: () => tx('readonly', (s) => s.getAll()),
-    get: (id) => tx('readonly', (s) => s.get(id)),
-    put: (rec) => tx('readwrite', (s) => s.put(rec)),
-    del: (id) => tx('readwrite', (s) => s.delete(id)),
-  };
-})();
+const MAX_BYTES = 100 * 1024 * 1024;
 
 /* ---------- helpers ---------- */
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const fmtDate = (t) => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
-const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
-const stripExt = (n) => n.replace(/\.(pdf|pptx)$/i, '');
-const typeOf = (f) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? 'pdf'
-  : /\.pptx$/i.test(f.name) ? 'pptx' : null;
-const bandFor = (id) => BANDS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % BANDS.length];
 let toastTimer;
 function toast(msg) {
   const t = $('toast'); t.textContent = msg; t.hidden = false;
