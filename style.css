@@ -192,3 +192,8 @@ dialog h2{margin:0 0 16px;font-size:20px}
 .rail button.is-pin{border-color:#E4A82E}
 #pin-btn[aria-pressed="true"]{color:#C77700;border-color:#E4A82E}
 @media (max-width:640px){.rail-h{display:none}}
+
+.lib-foot{margin-top:28px}
+.backup-row{display:flex;flex-wrap:wrap;gap:10px}
+.privacy.warn{color:#8A4B00}
+.lib-foot .privacy{margin:10px 0 0}
