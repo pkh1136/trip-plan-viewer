@@ -2,6 +2,7 @@
 import { DB, patch } from './db.js';
 import { $, fmtSize, clamp, fmtPeriod } from './util.js';
 import { pdfjsLib, pdfOpts, toast, loadPptx } from './core.js';
+import { snapshotSlide } from './snapshot.js';
 import { initSearch, openSearch, closeSearch, resetSearch, isOpen as searchOpen, apply as applySearch } from './search.js';
 
 export const V = { rec: null, idx: 0, total: 0, doc: null, task: null, pptx: null, token: 0, buf: null,
@@ -25,7 +26,7 @@ export async function openViewer(id, startPage) {
   const rec = await DB.get(id);
   if (!rec) { toast('파일을 찾을 수 없어요'); location.hash = ''; return; }
   closeViewer(true);
-  thumbs.clear();
+  resetThumbs();
   V.rec = rec; V.idx = 0; V.total = rec.pages; V.textCache = []; V.z = 1; V.anchor = null; V.cache.clear();
   resetSearch(); setMenu(false);
   showTitle();
@@ -66,7 +67,7 @@ export function closeViewer(keepDom) {
   flushProgress();
   V.token++;
   if (V.task) { try { V.task.destroy(); } catch {} V.task = null; }
-  V.doc = null; V.cache.clear();
+  V.doc = null; V.cache.clear(); resetThumbs();
   if (V.pptx) { try { V.pptx.p.destroy(); } catch {} V.pptx = null; }
   exitFs();
   setMenu(false);
@@ -76,23 +77,36 @@ export function closeViewer(keepDom) {
 
 /* ---------- rail ---------- */
 const thumbs = new Map(); // 페이지 → 썸네일 canvas (고정 섹션과 전체 목록이 공유)
+let thumbObs = null, thumbQueue = [], thumbBusy = false, thumbPptx = null, thumbFail = false;
 function railItem(i, pinned) {
   const b = document.createElement('button'); b.type = 'button'; b.dataset.page = i;
   if (pinned) b.classList.add('is-pin');
   b.setAttribute('aria-label', `${i + 1}페이지${pinned ? ' (고정됨)' : ''}`);
   b.addEventListener('click', () => show(i));
-  if (V.rec.type === 'pdf') {
-    const c = document.createElement('canvas'); b.append(c, document.createTextNode((pinned ? '★ ' : '') + (i + 1)));
-    paintThumb(c, i);
-  } else { b.classList.add('num-only'); b.textContent = (pinned ? '★ ' : '') + (i + 1); }
+  const c = document.createElement('canvas'); c.width = 160; c.height = 90; c.className = 'empty';
+  b.append(c, document.createTextNode((pinned ? '★ ' : '') + (i + 1)));
+  if (thumbs.has(i)) paintThumb(c, i);
+  else if (thumbObs) thumbObs.observe(b);
   return b;
 }
 function paintThumb(c, i) {
   const src = thumbs.get(i); if (!src) return;
-  c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
+  c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.classList.remove('empty');
 }
 function buildRail() {
   const rail = $('rail'); rail.textContent = '';
+  thumbObs?.disconnect();
+  const token = V.token;
+  // 보이는 항목만 썸네일을 만든다
+  thumbObs = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      thumbObs.unobserve(en.target);
+      const p = +en.target.dataset.page;
+      if (!thumbs.has(p) && !thumbQueue.includes(p)) thumbQueue.push(p);
+    }
+    pumpThumbs(token);
+  }, { root: null, rootMargin: '200px' });
   const pins = [...V.rec.pinnedPages].filter((p) => p < V.total).sort((a, b) => a - b);
   if (pins.length) {
     const h = document.createElement('div'); h.className = 'rail-h'; h.textContent = '고정됨'; rail.append(h);
@@ -101,7 +115,6 @@ function buildRail() {
   }
   for (let i = 0; i < V.total; i++) rail.append(railItem(i, false));
   markRail();
-  if (V.rec.type === 'pdf' && V.total <= 80 && thumbs.size < V.total) renderRailThumbs(V.token);
 }
 function markRail() {
   let target = null;
@@ -112,20 +125,52 @@ function markRail() {
   });
   target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
-async function renderRailThumbs(token) {
-  for (let i = 0; i < V.total; i++) {
-    if (token !== V.token || !V.doc) return;
-    if (thumbs.has(i)) continue;
-    try {
-      const pg = await V.doc.getPage(i + 1);
-      const v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 220 / v0.width });
-      const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
-      await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
-      if (token !== V.token) return;
-      thumbs.set(i, c);
-      $('rail').querySelectorAll(`button[data-page="${i}"] canvas`).forEach((cv) => paintThumb(cv, i));
-    } catch { return; }
+async function makeThumb(i) {
+  if (V.rec.type === 'pdf') {
+    const pg = await V.doc.getPage(i + 1);
+    const v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 220 / v0.width });
+    const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+    return c;
   }
+  // PPTX: 별도 인스턴스에서 슬라이드를 그려 이미지로 변환 (보고 있는 슬라이드를 건드리지 않음)
+  if (!thumbPptx) {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-99999px;top:0;width:960px;height:540px';
+    document.body.append(host);
+    thumbPptx = { host, ...(await loadPptx(host, V.buf, V.rec.ratio)) };
+  }
+  thumbPptx.p.renderSingleSlide(i);
+  const blob = await snapshotSlide(thumbPptx.host, thumbPptx.w, thumbPptx.h, 220);
+  if (!blob) throw new Error('snapshot');
+  const bmp = await createImageBitmap(blob);
+  const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+  return c;
+}
+async function pumpThumbs(token) {
+  if (thumbBusy) return; thumbBusy = true;
+  try {
+    while (thumbQueue.length && token === V.token && !thumbFail) {
+      // 현재 페이지에 가까운 것부터
+      thumbQueue.sort((a, b) => Math.abs(a - V.idx) - Math.abs(b - V.idx));
+      const i = thumbQueue.shift();
+      if (thumbs.has(i)) continue;
+      try {
+        const c = await makeThumb(i);
+        if (token !== V.token) return;
+        thumbs.set(i, c);
+        $('rail').querySelectorAll(`button[data-page="${i}"] canvas`).forEach((cv) => paintThumb(cv, i));
+      } catch (e) {
+        if (V.rec?.type === 'pptx') { thumbFail = true; $('rail').classList.add('no-thumb'); }
+      }
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  } finally { thumbBusy = false; }
+}
+function resetThumbs() {
+  thumbs.clear(); thumbQueue = []; thumbFail = false; $('rail').classList.remove('no-thumb');
+  thumbObs?.disconnect(); thumbObs = null;
+  if (thumbPptx) { thumbPptx.host.remove(); try { thumbPptx.p.destroy(); } catch {} thumbPptx = null; }
 }
 
 /* ---------- 진행 저장 · 고정 페이지 ---------- */

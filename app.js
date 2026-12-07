@@ -5,6 +5,7 @@ import { V, showTitle, openViewer, closeViewer, setLayerHooks, initViewer, onMen
 import { addPdfLayers, linkify, pageText } from './layers.js';
 import { renderLibrary } from './library.js';
 import { editMeta } from './ui.js';
+import { snapshotSlide } from './snapshot.js';
 import { exportBackup, importBackup, storageInfo, requestPersist, mimeOf } from './backup.js';
 
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -18,7 +19,26 @@ async function deleteItem(it) {
   if (!confirm(`"${it.title}" 파일을 삭제할까요?`)) return;
   await DB.del(it.id); toast('삭제했어요'); refresh();
 }
-const refresh = async () => { await renderLibrary(deleteItem); updateStorage(); };
+const refresh = async () => { await renderLibrary(deleteItem); updateStorage(); backfillCovers(); };
+// 예전에 올린 PPTX(표지 없음)의 표지를 한 번씩 만들어 둔다
+let backfilling = false;
+async function backfillCovers() {
+  if (backfilling) return; backfilling = true;
+  try {
+    for (const r of await DB.all()) {
+      if (r.type !== 'pptx' || r.cover || r.coverTried || r.pendingDelete) continue;
+      if ($('library').hidden) break;
+      const host = document.createElement('div');
+      host.style.cssText = 'position:fixed;left:-99999px;top:0;width:960px;height:540px';
+      document.body.append(host);
+      let cover = null;
+      try { const { w, h } = await loadPptx(host, await r.file.arrayBuffer(), r.ratio); cover = await snapshotSlide(host, w, h, 520); } catch {}
+      finally { host.remove(); }
+      await patch(r.id, { cover, coverTried: true });
+      if (!$('library').hidden) await renderLibrary(deleteItem);
+    }
+  } finally { backfilling = false; }
+}
 async function updateStorage() {
   const s = await storageInfo();
   $('storage').textContent = s.text;
@@ -54,7 +74,11 @@ async function handleFiles(fileList) {
         const host = document.createElement('div');
         host.style.cssText = 'position:fixed;left:-99999px;top:0;width:960px;height:540px';
         document.body.append(host);
-        try { const { p, ratio } = await loadPptx(host, buf); rec.pages = p.slideCount || 1; rec.ratio = ratio; }
+        try {
+          const { p, ratio, w, h } = await loadPptx(host, buf);
+          rec.pages = p.slideCount || 1; rec.ratio = ratio;
+          rec.cover = await snapshotSlide(host, w, h, 520); rec.coverTried = true;
+        }
         finally { host.remove(); }
       }
       await DB.put(rec); ok++; lastId = rec.id;
