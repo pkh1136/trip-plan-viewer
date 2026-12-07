@@ -36,3 +36,19 @@ export function editMeta(rec, { first = false } = {}) {
     form.elements.destination.focus();
   });
 }
+
+/** 확인 대화상자 (confirm() 대체). Promise<boolean> */
+export function confirmDialog({ title, message, okText = '확인', danger = false }) {
+  const dlg = $('dlg-confirm');
+  $('confirm-title').textContent = title; $('confirm-msg').textContent = message || '';
+  const ok = $('confirm-ok'); ok.textContent = okText; ok.classList.toggle('danger', danger); ok.classList.toggle('primary', !danger);
+  return new Promise((resolve) => {
+    let result = false;
+    const onOk = () => { result = true; dlg.close(); };
+    const onClose = () => { ok.removeEventListener('click', onOk); dlg.removeEventListener('close', onClose); resolve(result); };
+    ok.addEventListener('click', onOk);
+    dlg.addEventListener('close', onClose);
+    dlg.showModal();
+    $('confirm-cancel').focus();
+  });
+}

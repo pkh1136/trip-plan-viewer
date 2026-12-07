@@ -11,9 +11,17 @@ export const pdfOpts = (data) => ({
 });
 
 let toastTimer;
-export function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3500);
+/** 토스트. opts.action = { label, fn } 이면 버튼을 붙인다. opts.ms = 표시 시간 */
+export function toast(msg, opts = {}) {
+  const t = $('toast'); t.textContent = '';
+  const span = document.createElement('span'); span.textContent = msg; t.append(span);
+  if (opts.action) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = opts.action.label;
+    b.addEventListener('click', () => { t.hidden = true; clearTimeout(toastTimer); opts.action.fn(); });
+    t.append(b);
+  }
+  t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; opts.onExpire?.(); }, opts.ms || 3500);
 }
 
 /** PPTX를 host에 올린다. ratio(높이/너비)를 모르면 먼저 읽어서 실제 슬라이드 비율로 init한다. */
