@@ -44,7 +44,8 @@ export async function renderLibrary(onDelete) {
     const list = items.filter((r) => r._st.kind === g.kind).sort(sorter(g.kind));
     if (!list.length) continue;
     const sec = document.createElement('section'); sec.className = 'group';
-    const h = document.createElement('h3'); h.textContent = `${g.title} ${list.length}`; sec.append(h);
+    const h = document.createElement('h3'); h.append(g.title);
+    const cn = document.createElement('span'); cn.className = 'count'; cn.textContent = list.length; h.append(cn); sec.append(h);
     const grid = document.createElement('div'); grid.className = 'grid';
     for (const it of list) grid.append(card(it, onDelete));
     sec.append(grid); root.append(sec);
@@ -62,10 +63,10 @@ function card(it, onDelete) {
     const u = URL.createObjectURL(it.cover); urls.push(u);
     th.classList.add('img'); th.style.backgroundImage = `url(${u})`;
   } else {
-    th.style.background = bandFor(it.id);
-    const t1 = document.createElement('span'); t1.textContent = it.destination || stripExt(it.name);
+    th.classList.add('band'); th.style.setProperty('--band', bandFor(it.id));
+    const t1 = document.createElement('span'); t1.className = 'cover-dest'; t1.textContent = it.destination || stripExt(it.name);
     th.append(t1);
-    if (period) { const t2 = document.createElement('small'); t2.textContent = period; th.append(t2); }
+    if (period) { const t2 = document.createElement('span'); t2.className = 'cover-period'; t2.textContent = period; th.append(t2); }
   }
   const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = it.type.toUpperCase();
   th.append(badge);
