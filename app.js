@@ -100,7 +100,7 @@ onMenu('rename', async () => {
 /* ---------- routing ---------- */
 async function route() {
   const m = location.hash.match(/^#\/v\/([\w-]+)(?:\/(\d+))?$/);
-  if (m) await openViewer(m[1], m[2] ? +m[2] - 1 : 0);
+  if (m) await openViewer(m[1], m[2] ? +m[2] - 1 : undefined);
   else { closeViewer(); $('library').hidden = false; await refresh(); }
 }
 window.addEventListener('hashchange', route);

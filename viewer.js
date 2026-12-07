@@ -21,9 +21,11 @@ export function showTitle() {
   document.title = r.title + ' – 여행 보관함';
 }
 export async function openViewer(id, startPage) {
+  // startPage가 없으면(= #/v/{id}) 마지막으로 본 페이지에서 이어서 연다
   const rec = await DB.get(id);
   if (!rec) { toast('파일을 찾을 수 없어요'); location.hash = ''; return; }
   closeViewer(true);
+  thumbs.clear();
   V.rec = rec; V.idx = 0; V.total = rec.pages; V.textCache = []; V.z = 1; V.anchor = null; V.cache.clear();
   resetSearch(); setMenu(false);
   showTitle();
@@ -47,8 +49,11 @@ export async function openViewer(id, startPage) {
     }
     if (myToken !== V.token) return;
     buildRail();
-    await show(clamp(startPage || 0, 0, V.total - 1));
+    const explicit = startPage != null;
+    const start = clamp(explicit ? startPage : rec.lastPage, 0, V.total - 1);
+    await show(start, true);
     $('loading').hidden = true;
+    if (!explicit && start > 0) toast(`${start + 1}페이지부터 이어서 볼게요`);
     $('v-name').focus({ preventScroll: true });
   } catch (e) {
     if (myToken !== V.token) return;
@@ -58,6 +63,7 @@ export async function openViewer(id, startPage) {
 }
 
 export function closeViewer(keepDom) {
+  flushProgress();
   V.token++;
   if (V.task) { try { V.task.destroy(); } catch {} V.task = null; }
   V.doc = null; V.cache.clear();
@@ -69,43 +75,109 @@ export function closeViewer(keepDom) {
 }
 
 /* ---------- rail ---------- */
+const thumbs = new Map(); // 페이지 → 썸네일 canvas (고정 섹션과 전체 목록이 공유)
+function railItem(i, pinned) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.page = i;
+  if (pinned) b.classList.add('is-pin');
+  b.setAttribute('aria-label', `${i + 1}페이지${pinned ? ' (고정됨)' : ''}`);
+  b.addEventListener('click', () => show(i));
+  if (V.rec.type === 'pdf') {
+    const c = document.createElement('canvas'); b.append(c, document.createTextNode((pinned ? '★ ' : '') + (i + 1)));
+    paintThumb(c, i);
+  } else { b.classList.add('num-only'); b.textContent = (pinned ? '★ ' : '') + (i + 1); }
+  return b;
+}
+function paintThumb(c, i) {
+  const src = thumbs.get(i); if (!src) return;
+  c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
+}
 function buildRail() {
   const rail = $('rail'); rail.textContent = '';
-  const token = V.token;
-  for (let i = 0; i < V.total; i++) {
-    const b = document.createElement('button'); b.type = 'button';
-    b.setAttribute('aria-label', `${i + 1}페이지`);
-    b.addEventListener('click', () => show(i));
-    if (V.rec.type === 'pdf') {
-      const c = document.createElement('canvas'); b.append(c, document.createTextNode(String(i + 1)));
-    } else { b.classList.add('num-only'); b.textContent = `${i + 1}`; }
-    rail.append(b);
+  const pins = [...V.rec.pinnedPages].filter((p) => p < V.total).sort((a, b) => a - b);
+  if (pins.length) {
+    const h = document.createElement('div'); h.className = 'rail-h'; h.textContent = '고정됨'; rail.append(h);
+    pins.forEach((p) => rail.append(railItem(p, true)));
+    const h2 = document.createElement('div'); h2.className = 'rail-h'; h2.textContent = '전체 페이지'; rail.append(h2);
   }
-  if (V.rec.type === 'pdf' && V.total <= 80) renderRailThumbs(token);
+  for (let i = 0; i < V.total; i++) rail.append(railItem(i, false));
+  markRail();
+  if (V.rec.type === 'pdf' && V.total <= 80 && thumbs.size < V.total) renderRailThumbs(V.token);
+}
+function markRail() {
+  let target = null;
+  $('rail').querySelectorAll('button').forEach((b) => {
+    const on = +b.dataset.page === V.idx;
+    if (on) { b.setAttribute('aria-current', 'true'); if (!b.classList.contains('is-pin')) target = b; }
+    else b.removeAttribute('aria-current');
+  });
+  target?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 }
 async function renderRailThumbs(token) {
-  const canvases = $('rail').querySelectorAll('canvas');
-  for (let i = 0; i < canvases.length; i++) {
+  for (let i = 0; i < V.total; i++) {
     if (token !== V.token || !V.doc) return;
+    if (thumbs.has(i)) continue;
     try {
       const pg = await V.doc.getPage(i + 1);
       const v0 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 220 / v0.width });
-      const c = canvases[i]; c.width = v.width; c.height = v.height;
+      const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
       await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      if (token !== V.token) return;
+      thumbs.set(i, c);
+      $('rail').querySelectorAll(`button[data-page="${i}"] canvas`).forEach((cv) => paintThumb(cv, i));
     } catch { return; }
   }
 }
 
+/* ---------- 진행 저장 · 고정 페이지 ---------- */
+let saveTimer;
+function syncUrl() {
+  if (!V.rec) return;
+  try { history.replaceState(null, '', `#/v/${V.rec.id}/${V.idx + 1}`); } catch {}
+}
+function saveProgress() {
+  syncUrl();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushProgress, 600);
+}
+function flushProgress() {
+  clearTimeout(saveTimer);
+  if (!V.rec) return;
+  const id = V.rec.id, p = V.idx;
+  if (V.rec.lastPage === p) return;
+  V.rec.lastPage = p;
+  patch(id, { lastPage: p }).catch(() => {});
+}
+addEventListener('pagehide', flushProgress);
+export function togglePin() {
+  if (!V.rec) return;
+  const set = new Set(V.rec.pinnedPages);
+  const on = !set.has(V.idx);
+  on ? set.add(V.idx) : set.delete(V.idx);
+  V.rec.pinnedPages = [...set].sort((a, b) => a - b);
+  patch(V.rec.id, { pinnedPages: V.rec.pinnedPages }).catch(() => {});
+  buildRail(); updatePinUi();
+  toast(on ? `${V.idx + 1}페이지를 고정했어요` : '고정을 해제했어요');
+}
+function updatePinUi() {
+  if (!V.rec) return;
+  const on = V.rec.pinnedPages.includes(V.idx);
+  const b = $('pin-btn');
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.setAttribute('aria-label', on ? '이 페이지 고정 해제' : '이 페이지 고정');
+  b.title = b.getAttribute('aria-label');
+  b.querySelector('path').setAttribute('fill', on ? 'currentColor' : 'none');
+  const m = document.querySelector('#menu [data-act="pin"]'); if (m) m.textContent = on ? '이 페이지 고정 해제' : '이 페이지 고정 (★)';
+}
+
 /* ---------- 페이지 이동 ---------- */
-export async function show(i) {
+export async function show(i, initial) {
   if (!V.rec) return;
   V.idx = clamp(i, 0, V.total - 1);
+  if (!initial) saveProgress(); else syncUrl();
+  updatePinUi();
   $('counter').textContent = `${V.idx + 1} / ${V.total}`;
   $('prev').disabled = V.idx === 0; $('next').disabled = V.idx === V.total - 1;
-  [...$('rail').children].forEach((b, k) => {
-    if (k === V.idx) { b.setAttribute('aria-current', 'true'); b.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }
-    else b.removeAttribute('aria-current');
-  });
+  markRail();
   const stage = $('stage'); stage.scrollTop = 0; stage.scrollLeft = 0;
   await draw();
 }
@@ -305,6 +377,7 @@ export function initViewer({ onBack, getText }) {
   $('prev').addEventListener('click', () => show(V.idx - 1));
   $('next').addEventListener('click', () => show(V.idx + 1));
   $('fullscreen').addEventListener('click', toggleFs);
+  $('pin-btn').addEventListener('click', togglePin);
   $('fs-close').addEventListener('click', exitFs);
   $('more').addEventListener('click', () => setMenu(!menuOpen));
   $('menu-scrim').addEventListener('click', () => setMenu(false));
@@ -314,6 +387,7 @@ export function initViewer({ onBack, getText }) {
     const act = b.dataset.act;
     if (act === 'search') openSearch();
     else if (act === 'fullscreen') toggleFs();
+    else if (act === 'pin') togglePin();
     else menuActs[act]?.();
   });
   $('z-in').addEventListener('click', () => setZoom(V.z * 1.25, undefined, undefined, true));
@@ -339,6 +413,7 @@ export function initViewer({ onBack, getText }) {
     else if (e.key === 'Home') { e.preventDefault(); show(0); }
     else if (e.key === 'End') { e.preventDefault(); show(V.total - 1); }
     else if (e.key === '/') { e.preventDefault(); openSearch(); }
+    else if (e.key === 's' || e.key === 'S') togglePin();
     else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFs(); }
     else if (e.key === '+' || e.key === '=') setZoom(V.z * 1.25, undefined, undefined, true);
     else if (e.key === '-' || e.key === '_') setZoom(V.z / 1.25, undefined, undefined, true);

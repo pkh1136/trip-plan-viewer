@@ -187,3 +187,8 @@ dialog h2{margin:0 0 16px;font-size:20px}
 .field-row{display:flex;gap:12px}
 .form-err{min-height:20px;margin:0 0 8px;color:#B3361A;font-size:14px}
 .dlg-actions{display:flex;justify-content:flex-end;gap:10px}
+
+.rail-h{font-size:12px;font-weight:700;color:var(--muted);padding:6px 2px 0}
+.rail button.is-pin{border-color:#E4A82E}
+#pin-btn[aria-pressed="true"]{color:#C77700;border-color:#E4A82E}
+@media (max-width:640px){.rail-h{display:none}}
