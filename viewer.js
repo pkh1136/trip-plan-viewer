@@ -1,6 +1,6 @@
 // 뷰어: 페이지 표시, 확대/축소, 전체 화면, 메뉴, 검색 연동
 import { DB, patch } from './db.js';
-import { $, fmtSize, clamp } from './util.js';
+import { $, fmtSize, clamp, fmtPeriod } from './util.js';
 import { pdfjsLib, pdfOpts, toast, loadPptx } from './core.js';
 import { initSearch, openSearch, closeSearch, resetSearch, isOpen as searchOpen, apply as applySearch } from './search.js';
 
@@ -13,15 +13,20 @@ const Z_MIN = 0.5, Z_MAX = 5;
 export const isFs = () => !!document.fullscreenElement || V.pseudo;
 
 /* ---------- 열기 / 닫기 ---------- */
+export function showTitle() {
+  const r = V.rec; if (!r) return;
+  $('v-name').textContent = r.title;
+  const meta = [r.destination, fmtPeriod(r.startDate, r.endDate)].filter(Boolean).join(' · ');
+  $('v-file').textContent = (meta ? meta + ' · ' : '') + `${r.name} · ${fmtSize(r.size)}`;
+  document.title = r.title + ' – 여행 보관함';
+}
 export async function openViewer(id, startPage) {
   const rec = await DB.get(id);
   if (!rec) { toast('파일을 찾을 수 없어요'); location.hash = ''; return; }
   closeViewer(true);
   V.rec = rec; V.idx = 0; V.total = rec.pages; V.textCache = []; V.z = 1; V.anchor = null; V.cache.clear();
   resetSearch(); setMenu(false);
-  $('v-name').textContent = rec.title;
-  $('v-file').textContent = `${rec.name} · ${fmtSize(rec.size)}`;
-  document.title = rec.title + ' – 여행 보관함';
+  showTitle();
   $('library').hidden = true; $('viewer').hidden = false; document.body.classList.add('in-viewer');
   $('loading').hidden = false; $('loading').textContent = '불러오는 중…';
   $('rail').textContent = ''; $('stage-inner').textContent = '';

@@ -54,7 +54,17 @@
       <h2>올려둔 여행</h2>
       <span class="muted" id="count"></span>
     </div>
-    <div id="grid" class="grid"></div>
+    <div class="lib-tools">
+      <label class="sr-only" for="lib-q">여행 검색</label>
+      <input id="lib-q" type="search" placeholder="제목·목적지로 찾기" autocomplete="off">
+      <label class="sr-only" for="lib-sort">정렬</label>
+      <select id="lib-sort">
+        <option value="date">여행 날짜순</option>
+        <option value="upload">업로드순</option>
+        <option value="name">이름순</option>
+      </select>
+    </div>
+    <div id="groups"></div>
     <p id="empty" class="empty" hidden>아직 올린 여행이 없어요. 위에 파일을 끌어다 놓아 보세요.</p>
     <p class="privacy">파일은 이 브라우저 안에만 저장되며 서버로 전송되지 않습니다. 다른 기기에서 보려면 그 기기에서 다시 올려 주세요.</p>
   </section>
@@ -93,7 +103,7 @@
   <div id="menu" class="menu" role="menu" aria-label="더보기" hidden>
     <button type="button" role="menuitem" class="mob-only" data-act="search">문서 안에서 찾기</button>
     <button type="button" role="menuitem" class="mob-only" data-act="fullscreen">전체 화면</button>
-    <button type="button" role="menuitem" data-act="rename">이름 변경</button>
+    <button type="button" role="menuitem" data-act="rename">여행 정보 편집</button>
     <button type="button" role="menuitem" data-act="download">원본 받기</button>
   </div>
   <div id="searchbar" class="searchbar" hidden>
@@ -127,6 +137,24 @@
 </section>
 
 <footer class="foot">내 여행 파일은 이 브라우저에만 저장됩니다.</footer>
+
+<dialog id="dlg-meta" aria-labelledby="meta-title-h">
+  <form id="meta-form" method="dialog" novalidate>
+    <h2 id="meta-title-h">여행 정보 편집</h2>
+    <label class="field"><span>제목</span><input name="title" type="text" maxlength="80" autocomplete="off"></label>
+    <label class="field"><span>목적지</span><input name="destination" type="text" maxlength="60" placeholder="예: 도쿄" autocomplete="off"></label>
+    <div class="field-row">
+      <label class="field"><span>출발일</span><input name="startDate" type="date"></label>
+      <label class="field"><span>귀국일</span><input name="endDate" type="date"></label>
+    </div>
+    <label class="field"><span>메모</span><textarea name="memo" rows="3" maxlength="500" placeholder="예약번호, 동행자 등"></textarea></label>
+    <p id="meta-err" class="form-err" role="alert"></p>
+    <div class="dlg-actions">
+      <button type="button" class="btn outline" id="meta-skip">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

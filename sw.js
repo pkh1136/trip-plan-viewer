@@ -8,7 +8,7 @@ const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'db.js', 'util.js', 'pwa.js',
   'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png', 'icons/icon.svg',
-  'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/pptx-preview.umd.js', 'vendor/pdf_viewer.css', 'core.js', 'viewer.js', 'layers.js', 'search.js',
+  'vendor/pdf.min.mjs', 'vendor/pdf.worker.min.mjs', 'vendor/pptx-preview.umd.js', 'vendor/pdf_viewer.css', 'core.js', 'viewer.js', 'layers.js', 'search.js', 'library.js', 'ui.js',
   'vendor/fonts/sans-400.woff2', 'vendor/fonts/sans-700.woff2', 'vendor/fonts/serif-700.woff2',
   // 한글 PDF에 자주 쓰이는 cmap
   'vendor/cmaps/UniKS-UCS2-H.bcmap', 'vendor/cmaps/UniKS-UCS2-V.bcmap',

@@ -45,11 +45,9 @@ button:disabled{opacity:.35;cursor:default}
 .thumb{position:relative;aspect-ratio:16/9;display:flex;align-items:flex-end;padding:18px;color:#fff;font-family:'Noto Serif KR',serif;font-weight:700;font-size:19px;line-height:1.3;overflow:hidden;background-size:cover;background-position:top center}
 .thumb.img::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(0,0,0,.0))}
 .badge{position:absolute;top:12px;right:12px;padding:3px 10px;border-radius:6px;background:#fff;color:var(--ink);font:700 12px 'Noto Sans KR',sans-serif}
-.card-info{padding:14px 18px 16px}
+.card-info{padding:14px 18px 6px}
 .card-info b{display:block;font-size:17px;word-break:break-all}
 .card-info span{font-size:14px;color:var(--muted)}
-.del{position:absolute;top:8px;left:8px;width:44px;height:44px;border-radius:999px;border:0;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center}
-.del:hover{background:#fff;color:var(--coral)}
 .empty{color:var(--muted);text-align:center;padding:32px 0;margin:0}
 .privacy{margin:28px 0 0;font-size:13px;color:var(--muted)}
 
@@ -155,3 +153,37 @@ body.pseudo-open{overflow:hidden}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 #v-name:focus{outline:none}
 @media (max-width:640px){body.in-viewer>.top{display:none}}
+
+/* 목록: 도구·그룹·카드 */
+.lib-tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:24px}
+.lib-tools input,.lib-tools select,.field input,.field textarea{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:15px;color:var(--ink)}
+.lib-tools input{flex:1 1 220px;min-width:0;border-radius:999px}
+.lib-tools select{border-radius:999px;padding-right:12px}
+.group{margin-bottom:32px}
+.group h3{margin:0 0 14px;font-size:16px;color:var(--muted)}
+.card-info .dest{display:block;color:var(--ink);font-weight:500;margin:2px 0}
+.thumb span:first-child{display:block}
+.thumb small{display:block;font:500 13px 'Noto Sans KR',sans-serif;opacity:.9;margin-top:2px}
+.thumb{flex-direction:column;align-items:flex-start;justify-content:flex-end}
+.status{position:absolute;left:12px;top:12px;padding:3px 10px;border-radius:6px;background:var(--coral);color:#fff;font:700 12px 'Noto Sans KR',sans-serif}
+.status.past{background:#5b6663}
+.status.upcoming{background:#14504d}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 6px 6px 18px;min-height:50px;margin-top:auto}
+.card-actions{display:flex;gap:2px;margin-left:auto}
+.card-btn{width:44px;height:44px;border-radius:999px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.card-btn:hover{background:#EFE8D8;color:var(--ink)}
+.card-btn.del:hover{color:var(--coral)}
+.pin-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pin-chips a{min-height:32px;display:inline-flex;align-items:center;padding:0 12px;border-radius:999px;background:#E9E1CF;color:var(--ink);font-size:13px;font-weight:500;text-decoration:none}
+.pin-chips a:hover{background:#DDD3BF}
+
+/* 대화상자 */
+dialog{border:0;border-radius:20px;padding:24px;width:min(480px,calc(100vw - 32px));background:var(--paper);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,28,30,.55)}
+dialog h2{margin:0 0 16px;font-size:20px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;flex:1;min-width:0}
+.field span{font-size:13px;font-weight:700;color:var(--muted)}
+.field textarea{padding:10px 16px;resize:vertical}
+.field-row{display:flex;gap:12px}
+.form-err{min-height:20px;margin:0 0 8px;color:#B3361A;font-size:14px}
+.dlg-actions{display:flex;justify-content:flex-end;gap:10px}
